@@ -1065,15 +1065,17 @@ export class GameRuntime {
   }
 
   private updateGuards(state: SimulationState) {
-    for (const guard of state.guards) {
-      const visual = this.ensureGuardVisual(guard);
-      const shown = guard.active && !guard.down;
-      visual.root.visible = shown;
-      if (!shown) {
-        visual.vision.visible = false;
-        continue;
-      }
+    // Keep cached meshes for later missions, where the guard roster may change.
+    for (const visual of this.guardMeshes.values()) {
+      visual.root.visible = false;
+      visual.vision.visible = false;
+    }
 
+    for (const guard of state.guards) {
+      if (!guard.active || guard.down) continue;
+
+      const visual = this.ensureGuardVisual(guard);
+      visual.root.visible = true;
       visual.root.position.set(guard.position.x, guard.type === "drone" ? 0.85 + Math.sin(state.elapsed * 4.4 + guard.position.x) * 0.12 : 0, guard.position.z);
       visual.root.rotation.y = guard.facing;
 

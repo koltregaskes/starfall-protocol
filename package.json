@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test:campaign": "node --test tests/campaign-transitions.test.mjs",
     "build": "tsc && vite build",
     "build:local": "tsc && vite build --base=/",
     "capture:review": "powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\capture-review.ps1",
