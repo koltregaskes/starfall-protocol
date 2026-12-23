@@ -6,6 +6,7 @@ import { preview } from "vite";
 
 const server = await preview({ preview: { port: 4173, strictPort: false } });
 const base = server.resolvedUrls.local[0];
+// CI renders 3D in software, where one frame can take seconds: waits are generous on purpose.
 const browser = await chromium.launch({
   channel: "chrome",
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
@@ -43,15 +44,15 @@ try {
     });
 
     await page.goto(base + route.path, { waitUntil: "networkidle", timeout: 90_000 });
-    if (route.deploy) await page.getByRole("button", { name: /deploy/i }).first().click({ timeout: 30_000 });
+    if (route.deploy) await page.getByRole("button", { name: /deploy/i }).first().click({ timeout: 120_000 });
     // The front page overlay must be gone, not just have the mission running behind it.
-    if (route.deploy) await page.locator(".js-deploy").waitFor({ state: "hidden", timeout: 30_000 });
-    await page.getByText(route.text).first().waitFor({ timeout: 30_000 });
+    if (route.deploy) await page.locator(".js-deploy").waitFor({ state: "hidden", timeout: 120_000 });
+    await page.getByText(route.text).first().waitFor({ timeout: 120_000 });
     // Models and lighting are parsed after the download; give late errors time to surface.
     await page.waitForTimeout(5_000);
 
     const before = await page.evaluate(() => window.__draws);
-    await page.waitForFunction((count) => window.__draws > count, before, { timeout: 30_000 });
+    await page.waitForFunction((count) => window.__draws > count, before, { timeout: 120_000 });
 
     assert.deepEqual(errors, [], `${route.name} logged errors`);
     console.log(`ok - ${route.name} booted with no errors`);
