@@ -13,13 +13,26 @@ const browser = await chromium.launch({
 
 const routes = [
   { name: "front page", path: "", text: "Ghost Signal" },
-  { name: "first mission", path: "?review=1&autostart=1", text: "Stabilize insertion" },
+  // Reached the way a player gets there, by pressing the front page's Deploy button.
+  { name: "first mission", path: "", text: "Stabilize insertion", deploy: true },
 ];
 
 try {
   for (const route of routes) {
     const page = await browser.newPage();
     const errors = [];
+    // Count WebGL draw calls so a stalled render loop or blank view cannot pass.
+    await page.addInitScript(() => {
+      window.__draws = 0;
+      const gl = WebGL2RenderingContext.prototype;
+      for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
+        const draw = gl[name];
+        gl[name] = function (...args) {
+          window.__draws += 1;
+          return draw.apply(this, args);
+        };
+      }
+    });
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(`console: ${message.text()} ${message.location().url}`);
     });
@@ -30,12 +43,15 @@ try {
     });
 
     await page.goto(base + route.path, { waitUntil: "networkidle", timeout: 90_000 });
+    if (route.deploy) await page.getByRole("button", { name: /deploy/i }).first().click({ timeout: 30_000 });
     await page.getByText(route.text).first().waitFor({ timeout: 30_000 });
     // Models and lighting are parsed after the download; give late errors time to surface.
     await page.waitForTimeout(5_000);
 
+    const before = await page.evaluate(() => window.__draws);
+    await page.waitForFunction((count) => window.__draws > count, before, { timeout: 30_000 });
+
     assert.deepEqual(errors, [], `${route.name} logged errors`);
-    assert.ok(await page.locator("canvas").count(), `${route.name} has no canvas`);
     console.log(`ok - ${route.name} booted with no errors`);
     await page.close();
   }
