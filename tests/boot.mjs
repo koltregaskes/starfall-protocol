@@ -44,6 +44,8 @@ try {
 
     await page.goto(base + route.path, { waitUntil: "networkidle", timeout: 90_000 });
     if (route.deploy) await page.getByRole("button", { name: /deploy/i }).first().click({ timeout: 30_000 });
+    // The front page overlay must be gone, not just have the mission running behind it.
+    if (route.deploy) await page.locator(".js-deploy").waitFor({ state: "hidden", timeout: 30_000 });
     await page.getByText(route.text).first().waitFor({ timeout: 30_000 });
     // Models and lighting are parsed after the download; give late errors time to surface.
     await page.waitForTimeout(5_000);
